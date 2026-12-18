@@ -1,0 +1,33 @@
+{
+  "name": "lr3-image-processing",
+  "version": "1.0.0",
+  "description": "Лабораторная работа №3 — основы обработки цифровых изображений: гистограммы, контрастирование, эквализация, сегментация (точки, линии, перепады)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run-tests.js",
+    "build": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.student.lr3.imaging",
+    "productName": "LR3_ImageProcessing",
+    "asar": false,
+    "win": {
+      "target": "portable"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "processor-worker.js",
+      "lib/**/*",
+      "index.html",
+      "samples/**/*",
+      "!samples/generate_samples.py",
+      "package.json"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}

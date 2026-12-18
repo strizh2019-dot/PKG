@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР3 — Основы обработки цифровых изображений (Вариант 4)</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #F0F0F0;
+    color: #000;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+  }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  header {
+    background: #F0F0F0;
+    border-bottom: 1px solid #A0A0A0;
+    padding: 6px 10px;
+    font-weight: bold;
+    font-size: 12px;
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  header .sub { font-weight: normal; color: #404040; }
+
+  .wrap {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 304px 1fr;
+    gap: 8px;
+    padding: 8px;
+    width: 100%;
+    max-width: 1700px;
+    margin: 0 auto;
+  }
+
+  .panel {
+    background: #F0F0F0;
+    border: 1px solid #A0A0A0;
+    padding: 8px;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .side { overflow-y: auto; }
+
+  h2 {
+    font-size: 12px;
+    font-weight: bold;
+    color: #000;
+    margin: 0 0 6px 0;
+  }
+  h2.mt { margin-top: 10px; padding-top: 8px; border-top: 1px solid #C8C8C8; }
+
+  label.lbl { display: block; margin-bottom: 3px; color: #202020; }
+
+  input[type=text], input[type=number], select {
+    background: #FFFFFF;
+    color: #000;
+    border: 1px solid #707070;
+    padding: 3px 5px;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    border-radius: 0;
+    width: 100%;
+    min-height: 23px;
+  }
+  input[type=text]:focus, input[type=number]:focus, select:focus {
+    outline: 1px dotted #000;
+    outline-offset: -2px;
+  }
+  input[type=text]:disabled, input[type=number]:disabled, select:disabled {
+    background: #E8E8E8;
+    color: #808080;
+  }
+  input[type=number] { padding-right: 0; }
+
+  button {
+    background: #E1E1E1;
+    color: #000;
+    border: 1px solid #707070;
+    border-radius: 0;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    min-height: 24px;
+    white-space: nowrap;
+  }
+  button:hover { background: #ECECEC; }
+  button:active { background: #D0D0D0; }
+  button:focus { outline: 1px dotted #000; outline-offset: -3px; }
+  button:disabled {
+    background: #E8E8E8;
+    color: #909090;
+    border-color: #B0B0B0;
+    cursor: default;
+  }
+  button.primary { font-weight: bold; }
+
+  .btns { display: flex; gap: 4px; }
+  .btns button { flex: 1; }
+  .btns.mt { margin-top: 8px; }
+
+  .field { margin-bottom: 7px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .row2b { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-items: end; }
+
+  .filelist {
+    width: 100%;
+    border: 1px solid #707070;
+    background: #FFFFFF;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    padding: 1px;
+    color: #000;
+  }
+  .filelist option { padding: 2px 4px; }
+  .filelist option:checked { background: #3399FF; color: #FFFFFF; }
+
+  .pathbox {
+    background: #E8E8E8 !important;
+    color: #303030 !important;
+    margin-bottom: 4px;
+  }
+
+  .hint {
+    background: #F7F7F7;
+    border: 1px solid #C0C0C0;
+    padding: 5px 6px;
+    color: #202020;
+    line-height: 1.35;
+    margin-bottom: 8px;
+  }
+  .hidden { display: none !important; }
+
+  .status {
+    margin-top: 8px;
+    padding: 5px 6px;
+    min-height: 44px;
+    background: #FFFFE1;
+    border: 1px solid #A0A0A0;
+    color: #000;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .status.ok { background: #E8F6E8; }
+  .status.error { background: #FFE8E8; }
+  .status.warn { background: #FFFFE1; }
+  .status.info { background: #E8F0FF; }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) 272px;
+    gap: 8px;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .stages {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .stage { min-height: 0; }
+  .stagehead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    min-height: 24px;
+  }
+  .stagehead h2 { margin: 0; }
+  .stagehead .cap {
+    color: #303030;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+  }
+  .stagehead button { margin-left: auto; }
+
+  .view {
+    flex: 1;
+    min-height: 0;
+    background: #FFFFFF;
+    border: 1px solid #707070;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    overflow: hidden;
+  }
+  .view canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    background: #FFFFFF;
+  }
+  .view .empty { color: #808080; }
+
+  .bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr 272px;
+    gap: 8px;
+    min-height: 0;
+    min-width: 0;
+  }
+  .histpanel { min-height: 0; }
+  .histpanel canvas {
+    display: block;
+    width: 100%;
+    height: 148px;
+    background: #FFFFFF;
+    border: 1px solid #707070;
+  }
+  .histlegend {
+    margin-top: 5px;
+    color: #303030;
+    line-height: 1.3;
+    min-height: 30px;
+  }
+  .hintline { color: #303030; margin-top: 4px; }
+
+  table.stats {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: #FFFFFF;
+  }
+  table.stats th, table.stats td {
+    border: 1px solid #A0A0A0;
+    padding: 1px 5px;
+  }
+  table.stats th {
+    background: #E4E4E4;
+    font-weight: bold;
+    text-align: center;
+  }
+  table.stats td:first-child { color: #202020; }
+  table.stats td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .infotext {
+    margin-top: 6px;
+    padding: 3px 5px;
+    background: #FFFFE1;
+    border: 1px solid #C0C0C0;
+    font-size: 11.5px;
+    line-height: 1.33;
+    min-height: 42px;
+    word-break: break-word;
+  }
+</style>
+</head>
+<body>
+<header>
+  <span>Лабораторная работа №3 — Основы обработки цифровых изображений</span>
+  <span class="sub">Вариант 4: гистограмма, линейное контрастирование, эквализация; сегментация: точки, линии, перепады</span>
+</header>
+
+<div class="wrap">
+  <aside class="panel side">
+    <h2>Изображение</h2>
+    <div class="btns">
+      <button id="btnOpenFile" title="Ctrl+O">Открыть файл…</button>
+      <button id="btnOpenFolder">Открыть папку…</button>
+    </div>
+    <div class="field" style="margin-top:6px">
+      <input id="folderPath" class="pathbox" type="text" readonly title="Текущая папка">
+      <select id="fileList" class="filelist" size="9" title="Файлы папки"></select>
+    </div>
+    <div class="btns">
+      <button id="btnSamples">База тестовых изображений</button>
+    </div>
+
+    <h2 class="mt">Метод обработки</h2>
+    <select id="method">
+      <optgroup label="Гистограмма и контрастирование">
+        <option value="hist">Построение гистограммы (без изменений)</option>
+        <option value="linear">Линейное контрастирование</option>
+        <option value="equalize-rgb">Эквализация: поканально R, G, B</option>
+        <option value="equalize-hsv">Эквализация: только яркость V (HSV)</option>
+      </optgroup>
+      <optgroup label="Сегментация: точки, линии, перепады">
+        <option value="point">Обнаружение точек (лапласиан)</option>
+        <option value="line">Обнаружение линий (4 маски)</option>
+        <option value="edge">Обнаружение перепадов (градиент)</option>
+      </optgroup>
+    </select>
+    <div id="methodHint" class="hint" style="margin-top:6px"></div>
+
+    <div id="pLinear" class="params hidden">
+      <div class="row2">
+        <div>
+          <label class="lbl" for="linBlack">Чёрная точка (0–254)</label>
+          <input id="linBlack" type="number" min="0" max="254" step="1" value="0">
+        </div>
+        <div>
+          <label class="lbl" for="linWhite">Белая точка (1–255)</label>
+          <input id="linWhite" type="number" min="1" max="255" step="1" value="255">
+        </div>
+      </div>
+      <div class="btns" style="margin-top:4px">
+        <button id="btnAutoLinear">Авто: [min; max]</button>
+      </div>
+    </div>
+
+    <div id="pPoint" class="params hidden">
+      <label class="lbl" for="pointT">Порог |R| &gt; T (0–1500)</label>
+      <input id="pointT" type="number" min="0" max="1500" step="10" value="500">
+    </div>
+
+    <div id="pLine" class="params hidden">
+      <div class="field">
+        <label class="lbl" for="lineT">Порог |R| &gt; T (0–1500)</label>
+        <input id="lineT" type="number" min="0" max="1500" step="10" value="500">
+      </div>
+      <div class="field">
+        <label class="lbl" for="lineDir">Направление линий</label>
+        <select id="lineDir">
+          <option value="all">Все направления (максимум |R|)</option>
+          <option value="h">Горизонтальные (0°)</option>
+          <option value="v">Вертикальные (90°)</option>
+          <option value="d45">Диагональ +45° (/)</option>
+          <option value="d135">Диагональ −45° (\)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="pEdge" class="params hidden">
+      <div class="row2">
+        <div>
+          <label class="lbl" for="edgeOp">Оператор</label>
+          <select id="edgeOp">
+            <option value="sobel">Собель 3×3</option>
+            <option value="prewitt">Превитт 3×3</option>
+            <option value="roberts">Робертс 2×2</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl" for="edgeMode">Вывод</label>
+          <select id="edgeMode">
+            <option value="binary">Бинарный по порогу</option>
+            <option value="gradient">Градиент (0–255)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top:6px">
+        <label class="lbl" for="edgeT">Порог T (0–1500)</label>
+        <input id="edgeT" type="number" min="0" max="1500" step="10" value="160">
+      </div>
+    </div>
+
+    <div class="btns mt">
+      <button id="btnRun" class="primary">Обработать</button>
+    </div>
+    <div id="status" class="status">Загрузка…</div>
+  </aside>
+
+  <main class="main">
+    <section class="stages">
+      <div class="panel stage">
+        <div class="stagehead">
+          <h2>До</h2>
+          <span id="capBefore" class="cap">изображение не выбрано</span>
+        </div>
+        <div class="view">
+          <canvas id="cvBefore" width="16" height="16"></canvas>
+        </div>
+      </div>
+      <div class="panel stage">
+        <div class="stagehead">
+          <h2>После</h2>
+          <span id="capAfter" class="cap">результат</span>
+          <button id="btnSave" disabled>Сохранить результат…</button>
+        </div>
+        <div class="view">
+          <canvas id="cvAfter" width="16" height="16"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom">
+      <div class="panel histpanel">
+        <h2>Гистограмма: до</h2>
+        <canvas id="histBefore" width="380" height="140"></canvas>
+        <div id="legendBefore" class="histlegend"></div>
+      </div>
+      <div class="panel histpanel">
+        <h2>Гистограмма: после</h2>
+        <canvas id="histAfter" width="380" height="140"></canvas>
+        <div id="legendAfter" class="histlegend"></div>
+      </div>
+      <div class="panel">
+        <h2>Статистика и результат</h2>
+        <table class="stats">
+          <thead>
+            <tr><th>Показатель</th><th>До</th><th>После</th></tr>
+          </thead>
+          <tbody id="statsBody">
+            <tr><td>Диапазон</td><td class="num">—</td><td class="num">—</td></tr>
+            <tr><td>Среднее</td><td class="num">—</td><td class="num">—</td></tr>
+            <tr><td>СКО</td><td class="num">—</td><td class="num">—</td></tr>
+            <tr><td>Медиана</td><td class="num">—</td><td class="num">—</td></tr>
+            <tr><td>Уровней</td><td class="num">—</td><td class="num">—</td></tr>
+            <tr><td>Энтропия</td><td class="num">—</td><td class="num">—</td></tr>
+          </tbody>
+        </table>
+        <div id="infoText" class="infotext">Выберите изображение и метод.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const api = window.api;
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    openFile: $('btnOpenFile'),
+    openFolder: $('btnOpenFolder'),
+    samples: $('btnSamples'),
+    folderPath: $('folderPath'),
+    fileList: $('fileList'),
+    method: $('method'),
+    methodHint: $('methodHint'),
+    pLinear: $('pLinear'),
+    pPoint: $('pPoint'),
+    pLine: $('pLine'),
+    pEdge: $('pEdge'),
+    linBlack: $('linBlack'),
+    linWhite: $('linWhite'),
+    autoLinear: $('btnAutoLinear'),
+    pointT: $('pointT'),
+    lineT: $('lineT'),
+    lineDir: $('lineDir'),
+    edgeOp: $('edgeOp'),
+    edgeMode: $('edgeMode'),
+    edgeT: $('edgeT'),
+    run: $('btnRun'),
+    status: $('status'),
+    cvBefore: $('cvBefore'),
+    cvAfter: $('cvAfter'),
+    capBefore: $('capBefore'),
+    capAfter: $('capAfter'),
+    save: $('btnSave'),
+    histBefore: $('histBefore'),
+    histAfter: $('histAfter'),
+    legendBefore: $('legendBefore'),
+    legendAfter: $('legendAfter'),
+    statsBody: $('statsBody'),
+    infoText: $('infoText')
+  };
+
+  const METHOD_LABELS = {
+    hist: 'Построение гистограммы',
+    linear: 'Линейное контрастирование',
+    'equalize-rgb': 'Эквализация R, G, B',
+    'equalize-hsv': 'Эквализация яркости V (HSV)',
+    point: 'Обнаружение точек',
+    line: 'Обнаружение линий',
+    edge: 'Обнаружение перепадов'
+  };
+
+  const METHOD_HINTS = {
+    hist: 'Строится гистограмма распределения яркостей (для цветного изображения — отдельно R, G, B и V). Пиксели не изменяются.',
+    linear: 'Линейное растяжение диапазона [black; white] на [0; 255] по яркости V. Для цвета RGB масштабируются пропорционально, тон сохраняется.',
+    'equalize-rgb': 'Независимое выравнивание гистограмм каналов R, G и B по формуле s = round(255·CDF/N). Яркость растёт, но цветовой баланс может искажаться.',
+    'equalize-hsv': 'Выравнивание только канала яркости V (max(R,G,B)) по формуле s = round(255·CDF/N); R, G, B масштабируются в отношении V′/V, поэтому тон и насыщенность сохраняются.',
+    point: 'Маска Лапласа 3×3 [[-1,-1,-1],[-1,8,-1],[-1,-1,-1]] по яркости Y = 0.299R + 0.587G + 0.114B. Изолированные точки: |R| > T.',
+    line: 'Четыре маски 3×3 для линий 0°, 90°, +45°, −45°. Результат: |R| > T для выбранного направления или максимум |R| по всем маскам.',
+    edge: 'Градиентные операторы Робертса 2×2, Превитта 3×3 и Собеля 3×3: G = sqrt(Gx² + Gy²). Бинарный вывод по порогу G > T или нормировка 255·G/Gmax.'
+  };
+
+  const state = {
+    samplesDir: '',
+    folder: '',
+    files: [],
+    currentPath: '',
+    currentName: '',
+    original: null,
+    result: null,
+    seq: 0,
+    timer: 0
+  };
+
+  function msg(e) {
+    return e && e.message ? e.message : String(e);
+  }
+
+  function setStatus(text, cls) {
+    el.status.textContent = text;
+    el.status.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function formatSize(bytes) {
+    if (!Number.isFinite(bytes)) return '';
+    if (bytes < 1024) return bytes + ' Б';
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' КБ';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' МБ';
+  }
+
+  function baseName(name) {
+    return String(name || '').replace(/\.[^.]+$/, '');
+  }
+
+  function currentMethod() {
+    return el.method.value;
+  }
+
+  function collectParams() {
+    const m = currentMethod();
+    if (m === 'linear') {
+      return { black: Number(el.linBlack.value), white: Number(el.linWhite.value) };
+    }
+    if (m === 'point') {
+      return { threshold: Number(el.pointT.value) };
+    }
+    if (m === 'line') {
+      return { threshold: Number(el.lineT.value), direction: el.lineDir.value };
+    }
+    if (m === 'edge') {
+      return { operator: el.edgeOp.value, mode: el.edgeMode.value, threshold: Number(el.edgeT.value) };
+    }
+    return {};
+  }
+
+  function syncParamBlocks() {
+    const m = currentMethod();
+    el.pLinear.classList.toggle('hidden', m !== 'linear');
+    el.pPoint.classList.toggle('hidden', m !== 'point');
+    el.pLine.classList.toggle('hidden', m !== 'line');
+    el.pEdge.classList.toggle('hidden', m !== 'edge');
+    el.edgeT.disabled = el.edgeMode.value !== 'binary';
+    el.methodHint.textContent = METHOD_HINTS[m] || '';
+    el.capAfter.textContent = state.original ? 'результат: ' + METHOD_LABELS[m] : 'результат';
+  }
+
+  function renderFiles() {
+    el.fileList.innerHTML = '';
+    for (const f of state.files) {
+      const opt = document.createElement('option');
+      opt.value = f.path;
+      opt.textContent = f.name + '  (' + formatSize(f.size) + ')';
+      el.fileList.appendChild(opt);
+    }
+    el.folderPath.value = state.folder;
+    syncFileSelection();
+  }
+
+  function syncFileSelection() {
+    if (state.currentPath && state.files.some(f => f.path === state.currentPath)) {
+      el.fileList.value = state.currentPath;
+    } else {
+      el.fileList.selectedIndex = -1;
+    }
+  }
+
+  function scheduleRun(delay) {
+    clearTimeout(state.timer);
+    state.timer = setTimeout(run, delay === undefined ? 160 : delay);
+  }
+
+  async function decodeImage(bytes, name) {
+    const ext = String(name).toLowerCase().split('.').pop();
+    const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg'
+      : ext === 'bmp' ? 'image/bmp'
+      : ext === 'gif' ? 'image/gif'
+      : ext === 'webp' ? 'image/webp'
+      : 'image/png';
+    const blob = new Blob([bytes], { type: mime });
+    const bitmap = await createImageBitmap(blob);
+    try {
+      const c = document.createElement('canvas');
+      c.width = bitmap.width;
+      c.height = bitmap.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0);
+      return ctx.getImageData(0, 0, c.width, c.height);
+    } finally {
+      if (bitmap.close) bitmap.close();
+    }
+  }
+
+  function paintImage(canvas, imageData) {
+    canvas.width = imageData.width;
+    canvas.height = imageData.height;
+    const ctx = canvas.getContext('2d');
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  function drawHistogram(canvas, analysis) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const ctx = canvas.getContext('2d');
+    const left = 6;
+    const right = W - 6;
+    const top = 8;
+    const bottom = H - 16;
+    const plotW = right - left;
+    const plotH = bottom - top;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = '#E2E2E2';
+    ctx.lineWidth = 1;
+    for (let k = 1; k < 4; k++) {
+      const y = Math.round(top + plotH * k / 4) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(left, y);
+      ctx.lineTo(right, y);
+      ctx.stroke();
+    }
+
+    const hist = analysis.hist;
+    const series = [];
+    if (analysis.color) {
+      series.push({ key: 'v', color: '#C8C8C8', fill: true, line: false });
+      series.push({ key: 'r', color: '#D01818', line: true });
+      series.push({ key: 'g', color: '#128A12', line: true });
+      series.push({ key: 'b', color: '#1830D0', line: true });
+    } else {
+      series.push({ key: 'v', color: '#3A3A3A', fill: true, line: false });
+    }
+
+    let maxCount = 0;
+    for (const s of series) {
+      const arr = hist[s.key];
+      if (!arr) continue;
+      for (let v = 0; v < 256; v++) if (arr[v] > maxCount) maxCount = arr[v];
+    }
+    if (maxCount <= 0) maxCount = 1;
+
+    const xOf = v => left + (v / 255) * plotW;
+    const yOf = c => bottom - (c / maxCount) * plotH;
+
+    for (const s of series) {
+      const arr = hist[s.key];
+      if (!arr) continue;
+      if (s.fill) {
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.moveTo(left, bottom);
+        for (let v = 0; v < 256; v++) {
+          const x0 = xOf(v - 0.5 < 0 ? 0 : v - 0.5);
+          const x1 = xOf(v + 0.5 > 255 ? 255 : v + 0.5);
+          const y = yOf(arr[v]);
+          ctx.lineTo(x0, y);
+          ctx.lineTo(x1, y);
+        }
+        ctx.lineTo(right, bottom);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#707070';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let v = 0; v < 256; v++) {
+          const x = xOf(v);
+          const y = yOf(arr[v]);
+          if (v === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let v = 0; v < 256; v++) {
+          const x = xOf(v);
+          const y = yOf(arr[v]);
+          if (v === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+
+    ctx.strokeStyle = '#606060';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(left + 0.5, top + 0.5, plotW - 1, plotH - 1);
+
+    ctx.fillStyle = '#303030';
+    ctx.font = '10px "Segoe UI", Tahoma, Arial, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText('0', left, bottom + 3);
+    ctx.textAlign = 'center';
+    ctx.fillText('127', left + plotW / 2, bottom + 3);
+    ctx.textAlign = 'right';
+    ctx.fillText('255', right, bottom + 3);
+
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillText('max: ' + maxCount.toLocaleString('ru-RU'), left + 3, top + 2);
+
+    if (analysis.color) {
+      const labels = [['R', '#D01818'], ['G', '#128A12'], ['B', '#1830D0'], ['V', '#808080']];
+      let x = right - 4;
+      ctx.textAlign = 'right';
+      for (let i = labels.length - 1; i >= 0; i--) {
+        ctx.fillStyle = labels[i][1];
+        ctx.fillText(labels[i][0], x, top + 2);
+        x -= 12;
+      }
+    }
+  }
+
+  function legendText(analysis) {
+    if (analysis.color) {
+      return 'Цветное изображение. Кривые R, G, B — гистограммы каналов; серая заливка V — яркость (max(R,G,B)). Статистика ниже — по яркости V.';
+    }
+    return 'Полутоновое изображение: гистограмма яркости Y (256 уровней). Статистика — по яркости.';
+  }
+
+  function fmt(v, digits) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '—';
+    return n.toFixed(digits === undefined ? 2 : digits);
+  }
+
+  function renderStats(before, after) {
+    const rows = [
+      ['Диапазон', s => s.min + '…' + s.max],
+      ['Среднее', s => fmt(s.mean, 2)],
+      ['СКО', s => fmt(s.std, 2)],
+      ['Медиана', s => String(s.median)],
+      ['Уровней', s => String(s.levels)],
+      ['Энтропия', s => fmt(s.entropy, 3)]
+    ];
+    el.statsBody.innerHTML = '';
+    for (const [name, fn] of rows) {
+      const tr = document.createElement('tr');
+      const td0 = document.createElement('td');
+      td0.textContent = name;
+      const td1 = document.createElement('td');
+      td1.className = 'num';
+      td1.textContent = fn(before.stats);
+      const td2 = document.createElement('td');
+      td2.className = 'num';
+      td2.textContent = fn(after.stats);
+      tr.appendChild(td0);
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      el.statsBody.appendChild(tr);
+    }
+  }
+
+  function infoLine(res) {
+    const info = res.info || {};
+    const pct = v => fmt(v, 2) + ' %';
+    if (info.kind === 'hist') {
+      return 'Изображение не изменено. Построены гистограммы распределения яркостей.';
+    }
+    if (info.kind === 'linear') {
+      return 'Линейное контрастирование: [' + info.black + '; ' + info.white + '] → [0; 255], коэффициент масштабирования ' + fmt(info.scale, 3) + '×.';
+    }
+    if (info.kind === 'equalize-rgb') {
+      return 'Поканальная эквализация R, G, B: s = round(255·CDF(v)/N) для каждого канала независимо.';
+    }
+    if (info.kind === 'equalize-hsv') {
+      return 'Эквализация яркости V: s = round(255·CDF(V)/N); цветовой тон и насыщенность сохранены (R,G,B масштабированы в отношении V′/V).';
+    }
+    if (info.kind === 'point') {
+      return 'Лапласиан 3×3, порог |R| > ' + info.threshold + ': найдено пикселей ' + info.count + ' (' + pct(info.percent) + ').';
+    }
+    if (info.kind === 'line') {
+      const dirNames = { all: 'все направления', h: 'горизонтальные 0°', v: 'вертикальные 90°', d45: 'диагональ +45°', d135: 'диагональ −45°' };
+      const d = info.byDir || {};
+      return 'Маски линий, ' + dirNames[info.direction] + ', порог |R| > ' + info.threshold + ': пикселей ' + info.count + ' (' + pct(info.percent) + '). По направлениям: гор. ' + (d.h || 0) + ', верт. ' + (d.v || 0) + ', +45° ' + (d.d45 || 0) + ', −45° ' + (d.d135 || 0) + '.';
+    }
+    if (info.kind === 'edge') {
+      const opNames = { sobel: 'Собель 3×3', prewitt: 'Превитт 3×3', roberts: 'Робертс 2×2' };
+      if (info.mode === 'gradient') {
+        return 'Оператор ' + opNames[info.operator] + ', вывод градиента: значение 255·G/Gmax, максимум Gmax = ' + fmt(info.maxMag, 1) + '. Порог не применяется.';
+      }
+      return 'Оператор ' + opNames[info.operator] + ', порог G > ' + info.threshold + ': пикселей ' + info.count + ' (' + pct(info.percent) + '). Максимум Gmax = ' + fmt(info.maxMag, 1) + '.';
+    }
+    return '';
+  }
+
+  async function run() {
+    clearTimeout(state.timer);
+    if (!state.original) return;
+    syncParamBlocks();
+    const seq = ++state.seq;
+    const method = currentMethod();
+    setStatus('Обработка: ' + METHOD_LABELS[method] + '…', 'info');
+    let res;
+    try {
+      res = await api.processImage({
+        width: state.original.width,
+        height: state.original.height,
+        data: state.original.data,
+        method,
+        params: collectParams()
+      });
+    } catch (e) {
+      if (seq !== state.seq) return;
+      setStatus('Ошибка обработки: ' + msg(e), 'error');
+      return;
+    }
+    if (seq !== state.seq) return;
+    if (!res || !res.ok) {
+      if (res && res.cancelled) return;
+      setStatus('Ошибка: ' + ((res && res.error) || 'неизвестная ошибка'), 'error');
+      return;
+    }
+    let bytes;
+    if (res.data instanceof Uint8Array) {
+      bytes = new Uint8ClampedArray(res.data.buffer, res.data.byteOffset, res.data.byteLength);
+    } else if (res.data && res.data.buffer) {
+      bytes = new Uint8ClampedArray(res.data.buffer, res.data.byteOffset || 0, res.data.byteLength);
+    } else {
+      bytes = Uint8ClampedArray.from(res.data);
+    }
+    const imageData = new ImageData(bytes, res.width, res.height);
+    state.result = {
+      imageData,
+      width: res.width,
+      height: res.height,
+      method,
+      info: res.info,
+      before: res.before,
+      after: res.after,
+      elapsedMs: res.elapsedMs || 0
+    };
+    paintImage(el.cvAfter, imageData);
+    el.capAfter.textContent = 'результат: ' + METHOD_LABELS[method];
+    drawHistogram(el.histBefore, res.before);
+    drawHistogram(el.histAfter, res.after);
+    el.legendBefore.textContent = legendText(res.before);
+    el.legendAfter.textContent = legendText(res.after);
+    renderStats(res.before, res.after);
+    el.infoText.textContent = infoLine(res) + ' Время обработки: ' + fmt(res.elapsedMs, 1) + ' мс.';
+    el.save.disabled = false;
+    setStatus('Готово: ' + state.currentName + ' — ' + METHOD_LABELS[method] + '.', 'ok');
+  }
+
+  async function loadFile(filePath) {
+    if (!filePath) return;
+    setStatus('Чтение файла…', 'info');
+    const res = await api.readImage(filePath);
+    if (!res || !res.ok) {
+      setStatus('Ошибка: ' + ((res && res.error) || 'не удалось прочитать файл'), 'error');
+      return;
+    }
+    let img;
+    try {
+      img = await decodeImage(res.data, res.name);
+    } catch (e) {
+      setStatus('Не удалось декодировать изображение ' + res.name + ': ' + msg(e), 'error');
+      return;
+    }
+    state.currentPath = filePath;
+    state.currentName = res.name;
+    state.original = img;
+    state.result = null;
+    syncFileSelection();
+    el.save.disabled = true;
+    paintImage(el.cvBefore, img);
+    el.capBefore.textContent = res.name + ' — ' + img.width + '×' + img.height + ' px, ' + formatSize(res.size);
+    if (currentMethod() === 'hist') {
+      drawHistogram(el.histAfter, { color: false, hist: { v: new Array(256).fill(0) } });
+      el.legendAfter.textContent = 'Ожидание обработки…';
+    }
+    await run();
+  }
+
+  async function setFolder(folder, files, openFirst) {
+    state.folder = folder || '';
+    state.files = Array.isArray(files) ? files : [];
+    if (!state.files.some(f => f.path === state.currentPath)) {
+      state.currentPath = '';
+    }
+    renderFiles();
+    if (openFirst && state.files.length) {
+      await loadFile(state.files[0].path);
+    } else if (!state.files.length) {
+      setStatus('В папке нет поддерживаемых изображений (PNG, JPG, BMP, GIF, WEBP).', 'warn');
+    }
+  }
+
+  async function openFileDialog() {
+    try {
+      const file = await api.chooseFile();
+      if (!file) return;
+      const slash = Math.max(file.lastIndexOf('\\'), file.lastIndexOf('/'));
+      const folder = slash > 0 ? file.slice(0, slash) : '';
+      const list = folder ? await api.listImages(folder) : null;
+      if (list && list.ok) {
+        state.folder = list.folder;
+        state.files = list.files;
+        state.currentPath = file;
+        renderFiles();
+      }
+      await loadFile(file);
+    } catch (e) {
+      setStatus('Ошибка: ' + msg(e), 'error');
+    }
+  }
+
+  async function openFolderDialog() {
+    try {
+      const folder = await api.chooseFolder();
+      if (!folder) return;
+      const list = await api.listImages(folder);
+      if (!list.ok) {
+        setStatus('Ошибка: ' + list.error, 'error');
+        return;
+      }
+      await setFolder(list.folder, list.files, true);
+    } catch (e) {
+      setStatus('Ошибка: ' + msg(e), 'error');
+    }
+  }
+
+  function autoLinear() {
+    if (!state.original) return;
+    let min = 0;
+    let max = 255;
+    if (state.result && state.result.before && state.result.before.stats) {
+      min = state.result.before.stats.min;
+      max = state.result.before.stats.max;
+    }
+    if (max <= min) max = Math.min(255, min + 1);
+    el.linBlack.value = String(min);
+    el.linWhite.value = String(max);
+    run();
+  }
+
+  async function saveResult() {
+    if (!state.result) return;
+    try {
+      const c = document.createElement('canvas');
+      c.width = state.result.width;
+      c.height = state.result.height;
+      c.getContext('2d').putImageData(state.result.imageData, 0, 0);
+      const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+      if (!blob) {
+        setStatus('Не удалось сформировать PNG.', 'error');
+        return;
+      }
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      const res = await api.savePng({
+        data: buf,
+        defaultName: baseName(state.currentName) + '_' + state.result.method + '.png'
+      });
+      if (res && res.ok) {
+        setStatus('Сохранено: ' + res.path, 'ok');
+      } else if (!res || !res.canceled) {
+        setStatus('Не удалось сохранить: ' + ((res && res.error) || 'неизвестная ошибка'), 'error');
+      }
+    } catch (e) {
+      setStatus('Ошибка сохранения: ' + msg(e), 'error');
+    }
+  }
+
+  function bind() {
+    el.openFile.addEventListener('click', openFileDialog);
+    el.openFolder.addEventListener('click', openFolderDialog);
+    el.samples.addEventListener('click', async () => {
+      if (!state.samplesDir) return;
+      const list = await api.listImages(state.samplesDir);
+      if (list.ok) await setFolder(list.folder, list.files, true);
+    });
+    el.fileList.addEventListener('change', () => {
+      if (el.fileList.value) loadFile(el.fileList.value);
+    });
+    el.method.addEventListener('change', () => {
+      syncParamBlocks();
+      scheduleRun(0);
+    });
+    el.run.addEventListener('click', () => run());
+    el.autoLinear.addEventListener('click', autoLinear);
+    el.save.addEventListener('click', saveResult);
+    el.lineDir.addEventListener('change', () => scheduleRun(0));
+    el.edgeOp.addEventListener('change', () => scheduleRun(0));
+    el.edgeMode.addEventListener('change', () => {
+      syncParamBlocks();
+      scheduleRun(0);
+    });
+    for (const inp of [el.linBlack, el.linWhite, el.pointT, el.lineT, el.edgeT]) {
+      inp.addEventListener('input', () => scheduleRun(220));
+      inp.addEventListener('change', () => scheduleRun(40));
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          scheduleRun(0);
+        }
+      });
+    }
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey && (e.key === 'o' || e.key === 'O' || e.key === 'о' || e.key === 'О')) {
+        e.preventDefault();
+        openFileDialog();
+      }
+    });
+  }
+
+  async function init() {
+    bind();
+    syncParamBlocks();
+    try {
+      const info = await api.init();
+      state.samplesDir = info.samplesDir || '';
+      if (info.samplesDir) {
+        const list = await api.listImages(info.samplesDir);
+        if (list.ok && list.files.length) {
+          state.folder = list.folder;
+          state.files = list.files;
+          renderFiles();
+          setStatus('Загружена база тестовых изображений: ' + list.files.length + ' файлов.', 'info');
+          await loadFile(list.files[0].path);
+          return;
+        }
+      }
+      setStatus('База тестовых изображений не найдена. Откройте файл или папку.', 'warn');
+    } catch (e) {
+      setStatus('Ошибка запуска: ' + msg(e), 'error');
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>

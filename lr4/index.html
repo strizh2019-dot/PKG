@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лабораторная работа № 4 — Растровые алгоритмы</title>
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: #F0F0F0; color: #000;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 12px;
+}
+.app-header {
+  background: #F0F0F0; border-bottom: 1px solid #A0A0A0;
+  padding: 6px 10px; font-weight: bold; font-size: 12px;
+}
+.app-header span { display: block; margin-top: 2px; font-weight: normal; color: #404040; }
+.app { max-width: 980px; margin: 0 auto; padding: 8px; }
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 8px; }
+.panel { min-width: 0; background: #F0F0F0; border: 1px solid #A0A0A0; padding: 8px; }
+.panel h2 { margin: 0 0 6px; color: #000; font-size: 12px; font-weight: bold; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) 82px; align-items: center; gap: 4px; margin: 5px 0; }
+.field label { color: #000; font-size: 12px; }
+.field input, .field select {
+  width: 100%; min-width: 0; background: #FFF; color: #000;
+  border: 1px solid #707070; border-radius: 0; padding: 2px 4px;
+  font: 12px "Segoe UI", Tahoma, Arial, sans-serif;
+}
+.field select { grid-column: 1 / -1; }
+input:focus, select:focus, textarea:focus { outline: 1px dotted #000; outline-offset: -2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.button, button {
+  flex: 1; min-height: 22px; padding: 3px 8px; cursor: pointer;
+  background: #E1E1E1; color: #000; border: 1px solid #707070;
+  border-radius: 0; font: 12px "Segoe UI", Tahoma, Arial, sans-serif;
+}
+.button.secondary { background: #E1E1E1; color: #000; }
+.button:hover, button:hover { background: #ECECEC; }
+.button:active, button:active { background: #D0D0D0; }
+.button:focus, button:focus { outline: 1px dotted #000; outline-offset: -3px; }
+.canvas-panel { min-width: 0; }
+.canvas-wrap { width: 100%; overflow: auto; }
+.canvas-panel canvas { display: block; width: 100%; height: auto; background: #FFF; border: 1px solid #707070; border-radius: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; color: #000; font-size: 12px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 0; margin-right: 4px; vertical-align: middle; border: 1px solid #707070; }
+.result { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.metric { min-width: 0; padding: 6px; background: #F0F0F0; border: 1px solid #A0A0A0; border-radius: 0; }
+.metric small { display: block; margin-bottom: 3px; color: #404040; font-size: 11px; }
+.metric strong { color: #000; font-size: 13px; font-weight: bold; }
+.explain { margin-top: 8px; padding: 6px; background: #F0F0F0; border: 1px solid #A0A0A0; border-radius: 0; color: #000; font-size: 12px; line-height: 1.4; }
+.points { max-height: 110px; overflow: auto; overflow-wrap: anywhere; font: 11px/1.45 Consolas, monospace; }
+.foot { margin: 8px 0 0; color: #404040; font-size: 11px; line-height: 1.4; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  .result { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 460px) {
+  .result { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="app-header">Лабораторная работа № 4<span>Базовые растровые алгоритмы: пошаговый, ЦДА, Брезенхем (отрезок и окружность)</span></header>
+<div class="app">
+  <div class="layout">
+    <section class="panel">
+      <h2>Параметры построения</h2>
+      <div class="field"><label for="algorithm">Алгоритм</label><select id="algorithm"><option value="step">Пошаговый алгоритм</option><option value="dda">Алгоритм ЦДА</option><option value="bresenham">Алгоритм Брезенхема (отрезок)</option><option value="circle">Алгоритм Брезенхема (окружность)</option></select></div>
+      <div id="lineFields">
+        <div class="field"><label for="x0">Начальная точка X₀</label><input id="x0" type="number" value="-10" min="-15" max="15"></div>
+        <div class="field"><label for="y0">Начальная точка Y₀</label><input id="y0" type="number" value="-6" min="-12" max="12"></div>
+        <div class="field"><label for="x1">Конечная точка X₁</label><input id="x1" type="number" value="9" min="-15" max="15"></div>
+        <div class="field"><label for="y1">Конечная точка Y₁</label><input id="y1" type="number" value="7" min="-12" max="12"></div>
+      </div>
+      <div id="circleFields" hidden>
+        <div class="field"><label for="cx">Центр Xc</label><input id="cx" type="number" value="0" min="-12" max="12"></div>
+        <div class="field"><label for="cy">Центр Yc</label><input id="cy" type="number" value="0" min="-10" max="10"></div>
+        <div class="field"><label for="radius">Радиус R</label><input id="radius" type="number" value="8" min="1" max="12"></div>
+      </div>
+      <div class="actions">
+        <button class="button" id="drawBtn">Построить</button>
+        <button class="button secondary" id="sampleBtn">Пример</button>
+      </div>
+      <div class="explain" id="algorithmInfo"></div>
+      <p class="foot">Координаты целочисленные. Каждый закрашенный квадрат соответствует одному пикселю виртуального растра.</p>
+    </section>
+    <section class="panel canvas-panel">
+      <h2>Результат растеризации</h2>
+      <div class="canvas-wrap"><canvas id="raster" width="760" height="540"></canvas></div>
+      <div class="legend"><span><i class="dot" style="background:#2563eb"></i>Построенные пиксели</span><span><i class="dot" style="background:#f97316"></i>Начальная точка / центр</span><span><i class="dot" style="background:#16a34a"></i>Конечная точка</span></div>
+      <div class="result">
+        <div class="metric"><small>Количество пикселей</small><strong id="pixelCount">—</strong></div>
+        <div class="metric"><small>Время алгоритма</small><strong id="elapsed">—</strong></div>
+        <div class="metric"><small>Оценка сложности</small><strong id="complexity">—</strong></div>
+      </div>
+      <div class="explain"><b>Координаты построенных пикселей:</b><div class="points" id="pointList">Нажмите «Построить».</div></div>
+    </section>
+  </div>
+</div>
+<script>
+const canvas=document.getElementById('raster');
+const ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const INFO={
+ step:'Пошаговый алгоритм: выбирается ведущая координата (X или Y), а вторая координата вычисляется по уравнению прямой и округляется до ближайшего целого. Ведущая координата изменяется на единицу на каждом шаге.',
+ dda:'Цифровой дифференциальный анализатор (ЦДА): число шагов равно max(|Δx|, |Δy|). На каждом шаге к координатам прибавляются Δx / steps и Δy / steps, после чего координаты округляются.',
+ bresenham:'Алгоритм Брезенхема для отрезка: используется целочисленная ошибка e = Δx − Δy. Знак удвоенной ошибки определяет, по каким осям перейти к следующему пикселю. Алгоритм работает во всех октантах.',
+ circle:'Алгоритм Брезенхема для окружности: по целочисленному параметру выбирается следующий пиксель первой восьмой дуги, затем точка отражается относительно осей и диагоналей (8-кратная симметрия).'
+};
+function readInt(id){const v=Number($(id).value);if(!Number.isFinite(v)||!Number.isInteger(v))throw new Error('Все координаты должны быть целыми числами.');return v;}
+function stepLine(x0,y0,x1,y1){
+ const pts=[];let dx=x1-x0,dy=y1-y0;
+ if(dx===0&&dy===0)return [[x0,y0]];
+ if(Math.abs(dx)>=Math.abs(dy)){
+   if(x0>x1){[x0,x1]=[x1,x0];[y0,y1]=[y1,y0];}
+   const k=(y1-y0)/(x1-x0),b=y0-k*x0;
+   for(let x=x0;x<=x1;x++)pts.push([x,Math.round(k*x+b)]);
+ }else{
+   if(y0>y1){[x0,x1]=[x1,x0];[y0,y1]=[y1,y0];}
+   const k=(x1-x0)/(y1-y0),b=x0-k*y0;
+   for(let y=y0;y<=y1;y++)pts.push([Math.round(k*y+b),y]);
+ }
+ return pts;
+}
+function ddaLine(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,steps=Math.max(Math.abs(dx),Math.abs(dy));if(steps===0)return [[x0,y0]];const sx=dx/steps,sy=dy/steps,pts=[];let x=x0,y=y0;for(let i=0;i<=steps;i++){pts.push([Math.round(x),Math.round(y)]);x+=sx;y+=sy;}return unique(pts);}
+function bresenhamLine(x0,y0,x1,y1){const pts=[];const dx=Math.abs(x1-x0),sx=x0<x1?1:-1,dy=-Math.abs(y1-y0),sy=y0<y1?1:-1;let err=dx+dy;while(true){pts.push([x0,y0]);if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}}return pts;}
+function unique(pts){const seen=new Set();return pts.filter(([x,y])=>{const key=x+','+y;if(seen.has(key))return false;seen.add(key);return true;});}
+function bresenhamCircle(cx,cy,r){let x=0,y=r,d=3-2*r;const pts=[];while(x<=y){const oct=[[x,y],[y,x],[-x,y],[-y,x],[x,-y],[y,-x],[-x,-y],[-y,-x]];for(const [a,b] of oct)pts.push([cx+a,cy+b]);if(d<0)d+=4*x+6;else{d+=4*(x-y)+10;y--;}x++;}return unique(pts);}
+function drawGrid(points,markers=[]){const w=canvas.width,h=canvas.height,scale=22,ox=Math.round(w/2),oy=Math.round(h/2);ctx.clearRect(0,0,w,h);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#e8edf4';ctx.lineWidth=1;for(let x=ox%scale;x<w;x+=scale){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=oy%scale;y<h;y+=scale){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+ ctx.strokeStyle='#64748b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(w,oy);ctx.moveTo(ox,0);ctx.lineTo(ox,h);ctx.stroke();ctx.fillStyle='#64748b';ctx.font='11px Arial';for(let x=-16;x<=16;x+=2){ctx.fillText(String(x),ox+x*scale+3,oy+14);}for(let y=-10;y<=10;y+=2){if(y!==0)ctx.fillText(String(y),ox+5,oy-y*scale-4);}
+ for(const [x,y] of points){const px=ox+x*scale,py=oy-y*scale;ctx.fillStyle='#2563eb';ctx.fillRect(px-scale/2+1,py-scale/2+1,scale-2,scale-2);}
+ for(let i=0;i<markers.length;i++){const [x,y,color]=markers[i];const px=ox+x*scale,py=oy-y*scale;ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();}
+}
+function run(){try{
+ const mode=$('algorithm').value;let pts=[],markers=[],complexity='O(n)';const t0=performance.now();
+ if(mode==='circle'){
+  const cx=readInt('cx'),cy=readInt('cy'),r=readInt('radius');if(r<1||r>12||Math.abs(cx)+r>16||Math.abs(cy)+r>10)throw new Error('Окружность выходит за пределы рабочей области (R: 1–12).');
+  pts=bresenhamCircle(cx,cy,r);markers=[[cx,cy,'#f97316']];complexity='O(R)';
+ }else{
+  const x0=readInt('x0'),y0=readInt('y0'),x1=readInt('x1'),y1=readInt('y1');if([x0,x1].some(v=>Math.abs(v)>16)||[y0,y1].some(v=>Math.abs(v)>10))throw new Error('Точки выходят за пределы рабочей области.');
+  if(mode==='step')pts=stepLine(x0,y0,x1,y1);if(mode==='dda')pts=ddaLine(x0,y0,x1,y1);if(mode==='bresenham')pts=bresenhamLine(x0,y0,x1,y1);
+  markers=[[x0,y0,'#f97316'],[x1,y1,'#16a34a']];complexity='O(max(Δx, Δy))';
+ }
+ const elapsed=performance.now()-t0;drawGrid(pts,markers);$('pixelCount').textContent=pts.length;$('elapsed').textContent=elapsed.toFixed(3)+' мс';$('complexity').textContent=complexity;$('pointList').textContent=pts.map(p=>'('+p[0]+', '+p[1]+')').join('; ');$('algorithmInfo').textContent=INFO[mode];
+ }catch(e){alert(e.message);}}
+function updateMode(){const circle=$('algorithm').value==='circle';$('circleFields').hidden=!circle;$('lineFields').hidden=circle;$('algorithmInfo').textContent=INFO[$('algorithm').value];}
+$('algorithm').addEventListener('change',updateMode);$('drawBtn').addEventListener('click',run);$('sampleBtn').addEventListener('click',()=>{if($('algorithm').value==='circle'){$('cx').value=0;$('cy').value=0;$('radius').value=8;}else{$('x0').value=-10;$('y0').value=-6;$('x1').value=9;$('y1').value=7;}run();});
+updateMode();run();
+</script>
+</body>
+</html>

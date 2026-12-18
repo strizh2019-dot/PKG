@@ -1,0 +1,31 @@
+{
+  "name": "lr2-image-info",
+  "version": "1.0.0",
+  "description": "Лабораторная работа №2 — чтение информации из графических файлов (JPG, GIF, TIF, BMP, PNG, PCX)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/run-tests.js",
+    "build": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.student.lr2.imginfo",
+    "productName": "LR2_ImageInfo",
+    "asar": false,
+    "win": {
+      "target": "portable"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "scanner-worker.js",
+      "lib/**/*",
+      "index.html",
+      "package.json"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}

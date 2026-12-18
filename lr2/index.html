@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР2 — Чтение информации из графических файлов</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #F0F0F0;
+    color: #000;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+  }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  header {
+    background: #F0F0F0;
+    border-bottom: 1px solid #A0A0A0;
+    padding: 6px 10px;
+    font-weight: bold;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .wrap {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 288px 1fr;
+    gap: 8px;
+    padding: 8px;
+    width: 100%;
+    max-width: 1540px;
+    margin: 0 auto;
+  }
+
+  .panel {
+    background: #F0F0F0;
+    border: 1px solid #A0A0A0;
+    padding: 8px;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .side { overflow-y: auto; }
+
+  h2 {
+    font-size: 12px;
+    font-weight: bold;
+    color: #000;
+    margin: 0 0 6px 0;
+  }
+  h2.mt { margin-top: 12px; padding-top: 8px; border-top: 1px solid #C8C8C8; }
+
+  label.lbl { display: block; margin-bottom: 3px; color: #202020; }
+
+  input[type=text], select {
+    background: #FFFFFF;
+    color: #000;
+    border: 1px solid #707070;
+    padding: 3px 5px;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    border-radius: 0;
+    width: 100%;
+    min-height: 23px;
+  }
+  input[type=text]:focus, select:focus {
+    outline: 1px dotted #000;
+    outline-offset: -2px;
+  }
+  input[type=text]::placeholder { color: #808080; }
+  input[type=text]:disabled, select:disabled { background: #E8E8E8; color: #808080; }
+
+  .pathrow { display: grid; grid-template-columns: 1fr 28px; gap: 4px; }
+  .pathrow button { padding: 0; min-height: 23px; font-weight: bold; }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .check input { margin: 0; }
+
+  button {
+    background: #E1E1E1;
+    color: #000;
+    border: 1px solid #707070;
+    border-radius: 0;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    min-height: 24px;
+  }
+  button:hover { background: #ECECEC; }
+  button:active { background: #D0D0D0; }
+  button:focus { outline: 1px dotted #000; outline-offset: -3px; }
+  button:disabled {
+    background: #E8E8E8;
+    color: #909090;
+    border-color: #B0B0B0;
+    cursor: default;
+  }
+  button.primary { font-weight: bold; }
+
+  .btns { display: flex; gap: 4px; margin-top: 8px; }
+  .btns button { flex: 1; }
+
+  .progress {
+    height: 16px;
+    border: 1px solid #707070;
+    background: #FFFFFF;
+    padding: 1px;
+    margin-top: 8px;
+  }
+  .progress > div {
+    height: 100%;
+    width: 0%;
+    background: #4F9DFF;
+    transition: width 0.08s linear;
+  }
+
+  .status {
+    margin-top: 6px;
+    padding: 5px 6px;
+    min-height: 28px;
+    background: #FFFFE1;
+    border: 1px solid #A0A0A0;
+    color: #000;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .status.ok { background: #E8F6E8; }
+  .status.error { background: #FFE8E8; }
+  .status.warn { background: #FFFFE1; }
+  .status.info { background: #E8F0FF; }
+
+  .summary {
+    margin-top: 8px;
+    border: 1px solid #C0C0C0;
+    background: #F7F7F7;
+  }
+  .summary .rowline {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 6px;
+    border-bottom: 1px solid #E0E0E0;
+  }
+  .summary .rowline:last-child { border-bottom: none; }
+  .summary .rowline b { font-weight: bold; }
+  .summary .formats {
+    padding: 4px 6px;
+    color: #303030;
+    border-top: 1px solid #D8D8D8;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  .field { margin-bottom: 5px; }
+  .legend {
+    color: #303030;
+    line-height: 1.45;
+    margin-bottom: 4px;
+  }
+  .legend b { color: #000; }
+
+  /* ---------------- правая панель ---------------- */
+
+  .main { padding: 8px; }
+  .mainhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .mainhead h2 { margin: 0; }
+  .badge {
+    font-size: 11px;
+    color: #303030;
+    background: #E1E1E1;
+    border: 1px solid #A0A0A0;
+    padding: 1px 6px;
+  }
+
+  .tablebox {
+    flex: 1;
+    min-height: 120px;
+    overflow: auto;
+    background: #FFFFFF;
+    border: 1px solid #707070;
+    position: relative;
+  }
+
+  .thead, .vrow {
+    display: grid;
+    grid-template-columns: minmax(190px, 2.1fr) 58px 108px 118px 156px minmax(170px, 1.5fr) 98px;
+    column-gap: 6px;
+    align-items: center;
+    padding: 0 6px;
+    min-width: 946px;
+  }
+
+  .thead {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    height: 24px;
+    background: #E1E1E1;
+    border-bottom: 1px solid #A0A0A0;
+    font-weight: bold;
+    user-select: none;
+  }
+  .th {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    padding: 2px 0;
+  }
+  .th:hover { text-decoration: underline; }
+  .th.sorted { text-decoration: underline; }
+  .th .arrow { font-size: 9px; }
+  .th.c { text-align: center; }
+
+  .vlist { position: relative; min-width: 946px; }
+  .vrows { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
+
+  .vrow {
+    height: 22px;
+    border-bottom: 1px solid #E8E8E8;
+    white-space: nowrap;
+    cursor: default;
+  }
+  .vrow:hover { background: #EEF4FC; }
+  .vrow.selected { background: #CCE4FF !important; }
+  .vrow > div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 20px;
+  }
+  .vrow .c { text-align: center; }
+
+  .st-ok { color: #006000; }
+  .st-damaged { color: #A00000; }
+  .st-unsupported { color: #806000; }
+
+  .empty {
+    display: none;
+    padding: 28px 16px;
+    text-align: center;
+    color: #606060;
+    min-width: 946px;
+  }
+  .empty.show { display: block; }
+
+  .details {
+    flex-shrink: 0;
+    margin-top: 8px;
+    border: 1px solid #A0A0A0;
+    background: #F7F7F7;
+    padding: 6px 8px;
+    min-height: 82px;
+    max-height: 170px;
+    overflow-y: auto;
+  }
+  .det-empty { color: #606060; padding: 4px 0; }
+  .det-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .det-title { font-weight: bold; word-break: break-all; }
+  .det-top button { min-height: 20px; padding: 1px 6px; font-size: 11px; flex: 0 0 auto; }
+  .det-path { color: #505050; font-size: 11px; margin: 2px 0 5px 0; word-break: break-all; }
+  .det-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+    gap: 3px 10px;
+  }
+  .det-item { border-top: 1px solid #DCDCDC; padding-top: 2px; min-width: 0; }
+  .det-item span { display: block; color: #606060; font-size: 11px; }
+  .det-item b { font-weight: normal; display: block; overflow-wrap: anywhere; }
+  .det-error { color: #A00000; margin-top: 5px; }
+  .det-notes { color: #303030; margin-top: 5px; line-height: 1.4; }
+
+  /* ---------------- адаптив ---------------- */
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .wrap { grid-template-columns: 1fr; height: auto; }
+    .side { overflow-y: visible; }
+    .tablebox { height: 360px; flex: none; }
+    .det-grid { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<header>Лабораторная работа №2 — Чтение информации из графических файлов</header>
+
+<div class="wrap">
+  <!-- ЛЕВО: источник, прогресс, фильтр -->
+  <div class="panel side">
+    <h2>Источник</h2>
+    <label class="lbl" for="folder">Папка с изображениями</label>
+    <div class="pathrow">
+      <input type="text" id="folder" spellcheck="false" placeholder="Выберите папку…">
+      <button id="browse" title="Выбрать папку">…</button>
+    </div>
+    <label class="check"><input type="checkbox" id="recursive"> Обходить подпапки</label>
+
+    <div class="btns">
+      <button id="scan" class="primary">Сканировать</button>
+      <button id="stop" disabled>Стоп</button>
+    </div>
+
+    <div class="progress"><div id="bar"></div></div>
+    <div class="status" id="status">Выберите папку и нажмите «Сканировать».</div>
+
+    <div class="summary">
+      <div class="rowline"><span>Найдено файлов</span><b id="statTotal">0</b></div>
+      <div class="rowline"><span>Обработано</span><b id="statProcessed">0</b></div>
+      <div class="rowline"><span>Успешно (OK)</span><b id="statOk">0</b></div>
+      <div class="rowline"><span>Повреждено</span><b id="statDamaged">0</b></div>
+      <div class="rowline"><span>Не распознано</span><b id="statUnsupported">0</b></div>
+      <div class="rowline"><span>Время</span><b id="statTime">—</b></div>
+      <div class="rowline"><span>Скорость</span><b id="statSpeed">—</b></div>
+      <div class="formats" id="statFormats">—</div>
+    </div>
+
+    <h2 class="mt">Фильтр</h2>
+    <div class="field"><input type="text" id="filter" spellcheck="false" placeholder="Поиск по имени файла…"></div>
+    <div class="field">
+      <select id="formatFilter">
+        <option value="">Все форматы</option>
+        <option value="JPEG">JPEG</option>
+        <option value="PNG">PNG</option>
+        <option value="GIF">GIF</option>
+        <option value="BMP">BMP</option>
+        <option value="TIFF">TIFF</option>
+        <option value="PCX">PCX</option>
+      </select>
+    </div>
+    <div class="field">
+      <select id="statusFilter">
+        <option value="">Все статусы</option>
+        <option value="ok">OK</option>
+        <option value="damaged">Повреждённые</option>
+        <option value="unsupported">Не распознанные</option>
+      </select>
+    </div>
+
+    <div class="btns">
+      <button id="export" disabled>Сохранить CSV</button>
+    </div>
+
+    <h2 class="mt">Форматы</h2>
+    <div class="legend">
+      <b>JPG · PNG · GIF · BMP · TIFF · PCX</b><br>
+      Читаются только заголовки файлов, без полной загрузки изображения.
+    </div>
+  </div>
+
+  <!-- ПРАВО: таблица результатов и подробности -->
+  <div class="panel main">
+    <div class="mainhead">
+      <h2>Результаты</h2>
+      <span class="badge" id="countBadge">0 файлов</span>
+    </div>
+
+    <div class="tablebox" id="tablebox">
+      <div class="thead" id="thead"></div>
+      <div class="vlist" id="vlist"><div class="vrows" id="vrows"></div></div>
+      <div class="empty" id="empty">Выберите папку и нажмите «Сканировать».</div>
+    </div>
+
+    <div class="details" id="details">
+      <div class="det-empty">Выберите файл в таблице, чтобы увидеть подробную информацию.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =======================================================================
+   Состояние и вспомогательные функции
+   ======================================================================= */
+
+const $ = id => document.getElementById(id);
+
+const E = {
+  folder: $('folder'), browse: $('browse'), recursive: $('recursive'),
+  scan: $('scan'), stop: $('stop'), bar: $('bar'), status: $('status'),
+  statTotal: $('statTotal'), statProcessed: $('statProcessed'), statOk: $('statOk'),
+  statDamaged: $('statDamaged'), statUnsupported: $('statUnsupported'),
+  statTime: $('statTime'), statSpeed: $('statSpeed'), statFormats: $('statFormats'),
+  filter: $('filter'), formatFilter: $('formatFilter'), statusFilter: $('statusFilter'),
+  exportBtn: $('export'), countBadge: $('countBadge'),
+  tablebox: $('tablebox'), thead: $('thead'), vlist: $('vlist'), vrows: $('vrows'),
+  empty: $('empty'), details: $('details')
+};
+
+const ROW_H = 22;
+const FORMAT_ORDER = ['JPEG', 'PNG', 'GIF', 'BMP', 'TIFF', 'PCX', 'UNKNOWN'];
+
+const SORT_COLUMNS = [
+  { key: 'name', label: 'Имя файла' },
+  { key: 'format', label: 'Формат', cls: 'c' },
+  { key: 'size', label: 'Размер (px)', cls: 'c' },
+  { key: 'dpi', label: 'Разрешение', cls: 'c' },
+  { key: 'depth', label: 'Глубина цвета' },
+  { key: 'compression', label: 'Сжатие' },
+  { key: 'status', label: 'Статус', cls: 'c' }
+];
+
+let results = [];        // массив результатов (в порядке поступления)
+let view = [];           // индексы results, прошедшие фильтр и сортировку
+let selectedIndex = -1;  // индекс в results
+let sort = { key: null, dir: 1 };
+let scanning = false;
+let scanStart = 0;
+let scanTotal = 0;
+let processedCount = 0;
+let finalElapsed = null;
+let scanStats = { ok: 0, damaged: 0, unsupported: 0, byFormat: {} };
+let liveTimer = null;
+let rebuildTimer = null;
+let rowsPending = false;
+let lastBatchFlush = 0;
+
+/* =======================================================================
+   Форматирование
+   ======================================================================= */
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function num(v) { return Number.isFinite(v) ? v : 0; }
+function numText(v) {
+  if (!Number.isFinite(v)) return '—';
+  const r = Math.round(v * 100) / 100;
+  return Number.isInteger(r) ? String(r) : String(r).replace('.', ',');
+}
+
+function fmtDpi(r) {
+  if (r.dpiX == null && r.dpiY == null) return '—';
+  if (r.dpiX != null && r.dpiY != null && Math.abs(r.dpiX - r.dpiY) < 0.01) {
+    return numText(r.dpiX) + ' dpi';
+  }
+  const x = r.dpiX != null ? numText(r.dpiX) : '—';
+  const y = r.dpiY != null ? numText(r.dpiY) : '—';
+  return x + ' × ' + y + ' dpi';
+}
+
+function fmtBytes(b) {
+  if (!Number.isFinite(b) || b < 0) return '—';
+  if (b < 1024) return b + ' Б';
+  if (b < 1024 * 1024) return numText(b / 1024) + ' КБ';
+  return numText(b / (1024 * 1024)) + ' МБ';
+}
+
+function fmtTime(ms) {
+  if (!Number.isFinite(ms)) return '—';
+  const s = ms / 1000;
+  if (s < 60) return numText(s) + ' с';
+  const m = Math.floor(s / 60);
+  return m + ' мин ' + numText(s - m * 60) + ' с';
+}
+
+function statusText(r) {
+  if (r.status === 'ok') return 'OK';
+  if (r.status === 'damaged') return 'Повреждён';
+  return 'Не распознан';
+}
+
+function statusLabel(r) {
+  if (r.status === 'ok') return 'OK';
+  if (r.status === 'damaged') return 'Повреждён';
+  return 'Не распознан';
+}
+
+function setStatus(text, kind) {
+  E.status.textContent = text;
+  E.status.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+/* =======================================================================
+   Сортировка и фильтрация
+   ======================================================================= */
+
+function statusRank(r) {
+  return r.status === 'ok' ? 1 : r.status === 'damaged' ? 2 : 3;
+}
+
+function compareResults(a, b, key) {
+  let d = 0;
+  switch (key) {
+    case 'name':
+      d = a.name.localeCompare(b.name, 'ru', { numeric: true, sensitivity: 'base' });
+      break;
+    case 'format':
+      d = (a.format || 'ЯЯ').localeCompare(b.format || 'ЯЯ');
+      break;
+    case 'size':
+      d = (num(a.width) * num(a.height)) - (num(b.width) * num(b.height));
+      if (d === 0) d = num(a.width) - num(b.width);
+      break;
+    case 'dpi':
+      d = (a.dpiX != null ? a.dpiX : -1) - (b.dpiX != null ? b.dpiX : -1);
+      break;
+    case 'depth':
+      d = num(a.bitDepth) - num(b.bitDepth);
+      break;
+    case 'compression':
+      d = (a.compression || 'ЯЯ').localeCompare(b.compression || 'ЯЯ', 'ru');
+      break;
+    case 'status':
+      d = statusRank(a) - statusRank(b);
+      break;
+  }
+  if (d === 0 && key !== 'name') {
+    d = a.name.localeCompare(b.name, 'ru', { numeric: true, sensitivity: 'base' });
+  }
+  return d;
+}
+
+function parseDpiSort(r) {
+  if (r.dpiX == null && r.dpiY == null) return -1;
+  if (r.dpiX != null) return r.dpiX;
+  return r.dpiY;
+}
+
+function filtersActive() {
+  return !!(E.filter.value.trim() || E.formatFilter.value || E.statusFilter.value);
+}
+
+function rebuildView(resetScroll) {
+  const q = E.filter.value.trim().toLowerCase();
+  const fmt = E.formatFilter.value;
+  const st = E.statusFilter.value;
+
+  const next = [];
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i];
+    if (q && !r.name.toLowerCase().includes(q)) continue;
+    if (fmt && r.format !== fmt) continue;
+    if (st && r.status !== st) continue;
+    next.push(i);
+  }
+
+  if (sort.key) {
+    const key = sort.key;
+    next.sort((ia, ib) => {
+      let d;
+      if (key === 'dpi') {
+        d = parseDpiSort(results[ia]) - parseDpiSort(results[ib]);
+      } else {
+        d = compareResults(results[ia], results[ib], key);
+      }
+      if (d === 0 && key !== 'name') {
+        d = results[ia].name.localeCompare(results[ib].name, 'ru', { numeric: true, sensitivity: 'base' });
+      }
+      return d * sort.dir;
+    });
+  } else {
+    // По умолчанию — в порядке поступления (при завершении сортируется по имени).
+    next.sort((a, b) => a - b);
+  }
+
+  view = next;
+
+  if (selectedIndex >= 0 && results[selectedIndex] && !view.includes(selectedIndex)) {
+    selectedIndex = -1;
+    renderDetails();
+  }
+
+  if (resetScroll) E.tablebox.scrollTop = 0;
+  E.vlist.style.height = (view.length * ROW_H) + 'px';
+  E.empty.classList.toggle('show', view.length === 0);
+  updateEmptyText();
+  updateCountBadge();
+  renderRows();
+}
+
+function scheduleRebuild(delay) {
+  if (rebuildTimer) return;
+  rebuildTimer = setTimeout(() => {
+    rebuildTimer = null;
+    rebuildView(false);
+  }, delay || 120);
+}
+
+function updateCountBadge() {
+  if (filtersActive()) {
+    E.countBadge.textContent = view.length + ' из ' + results.length + ' файлов';
+  } else {
+    E.countBadge.textContent = results.length + (results.length === 1 ? ' файл' : ' файлов');
+  }
+}
+
+function updateEmptyText() {
+  if (view.length > 0) return;
+  let text;
+  if (scanning && results.length === 0) text = 'Сканирование…';
+  else if (results.length > 0 && filtersActive()) text = 'Ничего не найдено по текущему фильтру.';
+  else if (results.length === 0) text = 'Выберите папку и нажмите «Сканировать».';
+  else text = 'Нет данных.';
+  E.empty.textContent = text;
+}
+
+/* =======================================================================
+   Таблица (виртуализированный список)
+   ======================================================================= */
+
+function renderHeader() {
+  E.thead.innerHTML = SORT_COLUMNS.map(col => {
+    const sorted = sort.key === col.key;
+    const arrow = sorted ? (sort.dir > 0 ? ' ▲' : ' ▼') : '';
+    return `<div class="th ${col.cls || ''} ${sorted ? 'sorted' : ''}" data-sort="${col.key}">${esc(col.label)}<span class="arrow">${arrow}</span></div>`;
+  }).join('');
+}
+
+E.thead.addEventListener('click', e => {
+  const th = e.target.closest('.th');
+  if (!th) return;
+  const key = th.dataset.sort;
+  if (sort.key === key) sort.dir = -sort.dir;
+  else { sort.key = key; sort.dir = 1; }
+  renderHeader();
+  rebuildView(true);
+});
+
+function scheduleRows() {
+  if (rowsPending) return;
+  rowsPending = true;
+  requestAnimationFrame(() => {
+    rowsPending = false;
+    renderRows();
+  });
+}
+
+function renderRows() {
+  if (!view.length) {
+    E.vrows.innerHTML = '';
+    return;
+  }
+
+  const headerH = E.thead.offsetHeight || 24;
+  const st = E.tablebox.scrollTop;
+  const vh = E.tablebox.clientHeight;
+  const start = Math.max(0, Math.floor(Math.max(0, st - headerH) / ROW_H) - 4);
+  const end = Math.min(view.length, Math.ceil((st + vh - headerH) / ROW_H) + 4);
+
+  E.vrows.style.transform = 'translateY(' + (start * ROW_H) + 'px)';
+
+  let html = '';
+  for (let pos = start; pos < end; pos++) {
+    const idx = view[pos];
+    const r = results[idx];
+    if (!r) continue;
+    const sel = idx === selectedIndex ? ' selected' : '';
+    const dpi = fmtDpi(r);
+    const stLabel = statusLabel(r);
+    const stTitle = r.error ? ` title="${esc(r.error)}"` : '';
+    const sizeTxt = (r.width && r.height) ? (r.width + ' × ' + r.height) : '—';
+    html += `<div class="vrow${sel}" data-idx="${idx}">` +
+      `<div title="${esc(r.path)}">${esc(r.name)}</div>` +
+      `<div class="c">${esc(r.format || '—')}</div>` +
+      `<div class="c">${esc(sizeTxt)}</div>` +
+      `<div class="c">${esc(dpi)}</div>` +
+      `<div>${esc(r.depthText || '—')}</div>` +
+      `<div title="${esc(r.compression || '')}">${esc(r.compression || '—')}</div>` +
+      `<div class="c st-${esc(r.status)}"${stTitle}>${esc(stLabel)}</div>` +
+      `</div>`;
+  }
+  E.vrows.innerHTML = html;
+}
+
+E.tablebox.addEventListener('scroll', scheduleRows, { passive: true });
+window.addEventListener('resize', scheduleRows);
+
+E.vrows.addEventListener('click', e => {
+  const row = e.target.closest('.vrow');
+  if (!row) return;
+  const idx = Number(row.dataset.idx);
+  if (!Number.isFinite(idx) || !results[idx]) return;
+  selectedIndex = idx;
+  renderRows();
+  renderDetails();
+});
+
+/* =======================================================================
+   Панель подробностей
+   ======================================================================= */
+
+function renderDetails() {
+  const r = results[selectedIndex];
+  if (!r) {
+    E.details.innerHTML = '<div class="det-empty">Выберите файл в таблице, чтобы увидеть подробную информацию.</div>';
+    return;
+  }
+
+  const items = [
+    ['Формат', r.format || '—'],
+    ['Размер изображения', (r.width && r.height) ? (r.width + ' × ' + r.height + ' px') : '—'],
+    ['Разрешение', fmtDpi(r)],
+    ['Глубина цвета', r.depthText || '—'],
+    ['Сжатие', r.compression || '—'],
+    ['Палитра', r.paletteColors ? (r.paletteColors + ' цветов') : '—'],
+    ['Размер файла', fmtBytes(r.sizeBytes)],
+    ['Статус', statusText(r)]
+  ];
+
+  let html = '<div class="det-top"><div class="det-title">' + esc(r.name) + '</div>' +
+    '<button id="revealBtn">Показать в проводнике</button></div>' +
+    '<div class="det-path">' + esc(r.path) + '</div>' +
+    '<div class="det-grid">' +
+    items.map(it => '<div class="det-item"><span>' + esc(it[0]) + '</span><b>' + esc(it[1]) + '</b></div>').join('') +
+    '</div>';
+
+  if (r.error) html += '<div class="det-error">' + esc(r.error) + '</div>';
+  if (r.notes && r.notes.length) {
+    html += '<div class="det-notes"><b>Дополнительно:</b> ' + r.notes.map(esc).join(' · ') + '</div>';
+  }
+
+  E.details.innerHTML = html;
+  const btn = $('revealBtn');
+  if (btn) btn.addEventListener('click', () => window.api.reveal(r.path));
+}
+
+/* =======================================================================
+   Сводка и прогресс
+   ======================================================================= */
+
+function updateSummary() {
+  E.statTotal.textContent = scanTotal || results.length;
+  E.statProcessed.textContent = processedCount + (scanTotal ? ' / ' + scanTotal : '');
+  E.statOk.textContent = scanStats.ok || 0;
+  E.statDamaged.textContent = scanStats.damaged || 0;
+  E.statUnsupported.textContent = scanStats.unsupported || 0;
+
+  let elapsed = null;
+  if (scanning && scanStart) elapsed = Date.now() - scanStart;
+  else if (finalElapsed != null) elapsed = finalElapsed;
+
+  if (elapsed != null && (processedCount > 0 || !scanning)) {
+    E.statTime.textContent = fmtTime(elapsed);
+    if (elapsed > 0 && processedCount > 0) {
+      E.statSpeed.textContent = Math.round(processedCount / (elapsed / 1000)) + ' файлов/с';
+    } else {
+      E.statSpeed.textContent = '—';
+    }
+  } else {
+    E.statTime.textContent = '—';
+    E.statSpeed.textContent = '—';
+  }
+
+  const parts = [];
+  for (const f of FORMAT_ORDER) {
+    const n = (scanStats.byFormat && scanStats.byFormat[f]) || 0;
+    if (n > 0) parts.push((f === 'UNKNOWN' ? 'Без формата' : f) + ': ' + n);
+  }
+  E.statFormats.textContent = parts.length ? parts.join(' · ') : '—';
+
+  const pct = scanTotal > 0 ? Math.min(100, Math.round(processedCount * 100 / scanTotal)) : 0;
+  if (scanning) E.bar.style.width = pct + '%';
+  else if (processedCount >= scanTotal && scanTotal > 0) E.bar.style.width = '100%';
+}
+
+function updateButtons() {
+  E.scan.disabled = scanning;
+  E.browse.disabled = scanning;
+  E.stop.disabled = !scanning;
+  E.exportBtn.disabled = scanning || results.length === 0;
+  E.folder.disabled = scanning;
+  E.recursive.disabled = scanning;
+}
+
+/* =======================================================================
+   Сканирование
+   ======================================================================= */
+
+function resetForScan() {
+  results = [];
+  view = [];
+  selectedIndex = -1;
+  sort = { key: null, dir: 1 };
+  scanStats = { ok: 0, damaged: 0, unsupported: 0, byFormat: {} };
+  scanTotal = 0;
+  processedCount = 0;
+  finalElapsed = null;
+  scanStart = Date.now();
+  renderHeader();
+  E.vlist.style.height = '0px';
+  E.vrows.innerHTML = '';
+  E.tablebox.scrollTop = 0;
+  E.bar.style.width = '0%';
+  E.empty.classList.remove('show');
+  renderDetails();
+  updateSummary();
+}
+
+async function startScan() {
+  if (scanning) return;
+  const folder = E.folder.value.trim();
+  if (!folder) {
+    setStatus('Укажите папку с изображениями.', 'warn');
+    E.folder.focus();
+    return;
+  }
+
+  scanning = true;
+  resetForScan();
+  updateButtons();
+  setStatus('Подготовка списка файлов…', 'info');
+
+  if (liveTimer) clearInterval(liveTimer);
+  liveTimer = setInterval(() => { if (scanning) updateSummary(); }, 250);
+
+  try {
+    const res = await window.api.startScan({ folder, recursive: E.recursive.checked });
+    if (!res || !res.ok) {
+      scanning = false;
+      clearInterval(liveTimer); liveTimer = null;
+      updateButtons();
+      setStatus((res && res.error) || 'Не удалось начать сканирование.', 'error');
+      updateSummary();
+      return;
+    }
+    scanTotal = res.total;
+    setStatus('Сканирование: 0 из ' + scanTotal + '…', 'info');
+    updateSummary();
+  } catch (e) {
+    scanning = false;
+    if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+    updateButtons();
+    setStatus('Ошибка запуска: ' + (e.message || e), 'error');
+  }
+}
+
+async function stopScan() {
+  if (!scanning) return;
+  setStatus('Остановка…', 'warn');
+  try { await window.api.cancelScan(); } catch (_) { /* ignore */ }
+}
+
+window.api.onBatch(data => {
+  if (!data || !Array.isArray(data.results)) return;
+
+  const oldLen = results.length;
+  for (const r of data.results) results.push(r);
+
+  processedCount = data.processed;
+  scanTotal = data.total;
+  if (data.stats) scanStats = data.stats;
+
+  const pct = scanTotal > 0 ? Math.min(100, Math.round(processedCount * 100 / scanTotal)) : 0;
+  E.bar.style.width = pct + '%';
+
+  if (!filtersActive() && !sort.key) {
+    // Быстрое добавление в конец представления без пересортировки.
+    for (let i = oldLen; i < results.length; i++) view.push(i);
+    E.vlist.style.height = (view.length * ROW_H) + 'px';
+    E.empty.classList.remove('show');
+    updateCountBadge();
+    scheduleRows();
+  } else {
+    scheduleRebuild(150);
+  }
+
+  E.statTotal.textContent = scanTotal;
+  E.statProcessed.textContent = processedCount + ' / ' + scanTotal;
+  E.statOk.textContent = scanStats.ok || 0;
+  E.statDamaged.textContent = scanStats.damaged || 0;
+  E.statUnsupported.textContent = scanStats.unsupported || 0;
+  updateSummary();
+
+  if (Date.now() - lastBatchFlush > 120) {
+    lastBatchFlush = Date.now();
+    setStatus('Сканирование: ' + processedCount + ' из ' + scanTotal + ' (' + pct + '%)…', 'info');
+  }
+});
+
+window.api.onDone(d => {
+  if (!d) return;
+  if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  scanning = false;
+  processedCount = d.processed != null ? d.processed : processedCount;
+  scanTotal = d.total != null ? d.total : scanTotal;
+  if (d.stats) scanStats = d.stats;
+  finalElapsed = d.elapsedMs;
+  if (d.error) {
+    setStatus('Ошибка сканирования: ' + d.error, 'error');
+  } else if (d.cancelled) {
+    setStatus('Сканирование отменено: обработано ' + processedCount + ' из ' + scanTotal + ' файлов.', 'warn');
+    E.bar.style.width = scanTotal > 0 ? Math.min(100, Math.round(processedCount * 100 / scanTotal)) + '%' : '0%';
+  } else {
+    E.bar.style.width = '100%';
+    const speed = d.elapsedMs > 0 ? Math.round(processedCount / (d.elapsedMs / 1000)) : 0;
+    setStatus('Готово: обработано ' + processedCount + ' файлов за ' + fmtTime(d.elapsedMs) +
+      (speed > 0 ? ' (' + speed + ' файлов/с)' : '') + '.', 'ok');
+  }
+
+  // После завершения по умолчанию сортируем по имени файла.
+  if (!sort.key && processedCount > 0) {
+    sort = { key: 'name', dir: 1 };
+    renderHeader();
+  }
+  rebuildView(true);
+  updateButtons();
+  updateSummary();
+  renderDetails();
+});
+
+/* =======================================================================
+   Экспорт CSV
+   ======================================================================= */
+
+function csvField(v) {
+  let s = v == null ? '' : String(v);
+  if (/[";\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+function buildCsv() {
+  const head = [
+    'Имя файла', 'Формат', 'Ширина (px)', 'Высота (px)',
+    'Разрешение X (dpi)', 'Разрешение Y (dpi)', 'Глубина цвета (бит)', 'Глубина цвета (описание)',
+    'Сжатие', 'Палитра (цветов)', 'Статус', 'Ошибка', 'Дополнительно', 'Размер файла (байт)', 'Путь'
+  ];
+  const lines = [head.map(csvField).join(';')];
+  for (const idx of view) {
+    const r = results[idx];
+    if (!r) continue;
+    lines.push([
+      r.name, r.format || '', r.width == null ? '' : r.width, r.height == null ? '' : r.height,
+      r.dpiX == null ? '' : r.dpiX, r.dpiY == null ? '' : r.dpiY,
+      r.bitDepth == null ? '' : r.bitDepth, r.depthText || '',
+      r.compression || '', r.paletteColors == null ? '' : r.paletteColors,
+      statusText(r), r.error || '', (r.notes || []).join(' · '), r.sizeBytes == null ? '' : r.sizeBytes, r.path || ''
+    ].map(csvField).join(';'));
+  }
+  return lines.join('\r\n');
+}
+
+async function exportCsv() {
+  if (!view.length) return;
+  try {
+    const res = await window.api.exportCsv({
+      content: buildCsv(),
+      defaultName: 'image-info.csv'
+    });
+    if (res && res.ok) {
+      setStatus('CSV сохранён: ' + res.path, 'ok');
+    } else if (res && !res.canceled) {
+      setStatus('Не удалось сохранить CSV: ' + (res.error || 'неизвестная ошибка'), 'error');
+    }
+  } catch (e) {
+    setStatus('Не удалось сохранить CSV: ' + (e.message || e), 'error');
+  }
+}
+
+/* =======================================================================
+   Обработчики интерфейса
+   ======================================================================= */
+
+E.browse.addEventListener('click', async () => {
+  try {
+    const folder = await window.api.chooseFolder();
+    if (folder) E.folder.value = folder;
+  } catch (_) { /* ignore */ }
+});
+
+E.scan.addEventListener('click', startScan);
+E.stop.addEventListener('click', stopScan);
+E.exportBtn.addEventListener('click', exportCsv);
+
+E.folder.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !scanning) startScan();
+});
+
+E.filter.addEventListener('input', () => { E.tablebox.scrollTop = 0; scheduleRebuild(120); });
+E.formatFilter.addEventListener('change', () => { E.tablebox.scrollTop = 0; rebuildView(true); });
+E.statusFilter.addEventListener('change', () => { E.tablebox.scrollTop = 0; rebuildView(true); });
+
+/* =======================================================================
+   Инициализация
+   ======================================================================= */
+
+renderHeader();
+renderDetails();
+updateSummary();
+updateButtons();
+updateEmptyText();
+</script>
+</body>
+</html>
