@@ -1,0 +1,21 @@
+{
+  "name": "lr1-variant12",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.student.lr1.v12",
+    "productName": "LR1_Variant12",
+    "win": {
+      "target": "portable"
+    },
+    "files": ["main.js", "index.html", "package.json"]
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}

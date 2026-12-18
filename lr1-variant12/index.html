@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР1 — Вариант 12: RGB ↔ XYZ ↔ HLS</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #F0F0F0;        
+    color: #000;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+  }
+
+  header {
+    background: #F0F0F0;
+    border-bottom: 1px solid #A0A0A0;
+    padding: 6px 10px;
+    font-weight: bold;
+    font-size: 12px;
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 8px;
+    padding: 8px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } }
+
+
+  .panel {
+    background: #F0F0F0;
+    border: 1px solid #A0A0A0;
+    padding: 8px;
+  }
+
+  h2 {
+    font-size: 12px;
+    font-weight: bold;
+    color: #000;
+    margin: 0 0 6px 0;
+  }
+
+  .swatch {
+    height: 90px;
+    border: 1px solid #707070; 
+    background: #4F9DFF;
+  }
+
+  input[type=text],
+  input[type=number] {
+    background: #FFFFFF;
+    color: #000;
+    border: 1px solid #707070;
+    padding: 2px 4px;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    border-radius: 0;
+  }
+  input[type=text]:focus,
+  input[type=number]:focus {
+    outline: 1px dotted #000;
+    outline-offset: -2px;
+  }
+  input[type=text] { width: 100%; margin-top: 6px; }
+
+  input[type=color] {
+    width: 100%;
+    height: 22px;
+    margin-top: 6px;
+    padding: 0;
+    border: 1px solid #707070;
+    background: #FFFFFF;
+    cursor: pointer;
+    border-radius: 0;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 20px 1fr 60px;
+    gap: 4px;
+    align-items: center;
+    margin: 3px 0;
+  }
+  .row label {
+    font-size: 12px;
+    color: #000;
+    text-align: right;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 18px;
+    background: transparent;
+    margin: 0;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 4px;
+    background: #C0C0C0;
+    border: 1px solid #707070;
+    border-radius: 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 16px;
+    background: #E1E1E1;
+    border: 1px solid #404040;
+    border-radius: 0;
+    margin-top: -7px;
+    cursor: pointer;
+  }
+  input[type=range]::-moz-range-track {
+    height: 4px;
+    background: #C0C0C0;
+    border: 1px solid #707070;
+    border-radius: 0;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 10px;
+    height: 16px;
+    background: #E1E1E1;
+    border: 1px solid #404040;
+    border-radius: 0;
+    cursor: pointer;
+  }
+
+  .model { margin-top: 10px; }
+  .model .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #A0A0A0;
+    padding-bottom: 2px;
+  }
+  .model .name { font-weight: bold; font-size: 12px; }
+  .model .badge {
+    font-size: 11px;
+    color: #404040;
+  }
+
+  .warn {
+    display: none;
+    margin-top: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    background: #FFFFE1;
+    border: 1px solid #A0A0A0;
+    color: #000;
+  }
+  .warn.show { display: block; }
+  .warn b { color: #A04000; }
+
+  .btns { display: flex; gap: 4px; margin-top: 8px; }
+  button {
+    flex: 1;
+    background: #E1E1E1;
+    color: #000;
+    border: 1px solid #707070;
+    border-radius: 0;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 12px;
+    min-height: 22px;
+  }
+  button:hover { background: #ECECEC; }
+  button:active { background: #D0D0D0; }
+  button:focus { outline: 1px dotted #000; outline-offset: -3px; }
+</style>
+</head>
+<body>
+
+<header>Лабораторная работа №1 — Вариант 12: RGB ↔ XYZ ↔ HLS</header>
+
+<div class="wrap">
+  <!-- ЛЕВО: предпросмотр + способы задания -->
+  <div class="panel">
+    <h2>Цвет</h2>
+    <div class="swatch" id="swatch"></div>
+
+    <input type="text" id="hex" spellcheck="false" placeholder="#RRGGBB">
+    <input type="color" id="picker">
+
+    <div class="btns">
+      <button id="random">Случайный</button>
+      <button id="reset">Сброс</button>
+    </div>
+
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <!-- ПРАВО: три модели -->
+  <div class="panel">
+    <h2>Модели</h2>
+
+    <div class="model">
+      <div class="head"><span class="name">RGB</span><span class="badge">0…255</span></div>
+      <div class="row"><label>R</label><input type="range" id="rR" min="0" max="255"><input type="number" id="nR" min="0" max="255"></div>
+      <div class="row"><label>G</label><input type="range" id="rG" min="0" max="255"><input type="number" id="nG" min="0" max="255"></div>
+      <div class="row"><label>B</label><input type="range" id="rB" min="0" max="255"><input type="number" id="nB" min="0" max="255"></div>
+    </div>
+
+    <div class="model">
+      <div class="head"><span class="name">XYZ (D65)</span><span class="badge">0…150</span></div>
+      <div class="row"><label>X</label><input type="range" id="rX" min="0" max="150" step="0.01"><input type="number" id="nX" min="0" max="150" step="0.01"></div>
+      <div class="row"><label>Y</label><input type="range" id="rY" min="0" max="150" step="0.01"><input type="number" id="nY" min="0" max="150" step="0.01"></div>
+      <div class="row"><label>Z</label><input type="range" id="rZ" min="0" max="150" step="0.01"><input type="number" id="nZ" min="0" max="150" step="0.01"></div>
+    </div>
+
+    <div class="model">
+      <div class="head"><span class="name">HLS</span><span class="badge">H 0…360 · L,S 0…100</span></div>
+      <div class="row"><label>H</label><input type="range" id="rH" min="0" max="360"><input type="number" id="nH" min="0" max="360"></div>
+      <div class="row"><label>L</label><input type="range" id="rL" min="0" max="100"><input type="number" id="nL" min="0" max="100"></div>
+      <div class="row"><label>S</label><input type="range" id="rS" min="0" max="100"><input type="number" id="nS" min="0" max="100"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const s2l = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+const l2s = c => c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function rgbToXyz(r, g, b) {
+  const R = s2l(r / 255), G = s2l(g / 255), B = s2l(b / 255);
+  return {
+    X: (0.4124564 * R + 0.3575761 * G + 0.1804375 * B) * 100,
+    Y: (0.2126729 * R + 0.7151522 * G + 0.0721750 * B) * 100,
+    Z: (0.0193339 * R + 0.1191920 * G + 0.9503041 * B) * 100
+  };
+}
+
+function xyzToRgb(X, Y, Z) {
+  const x = X / 100, y = Y / 100, z = Z / 100;
+
+  let r =  3.2404542 * x - 1.5371385 * y - 0.4985314 * z;
+  let g = -0.9692660 * x + 1.8760108 * y + 0.0415560 * z;
+  let b =  0.0556434 * x - 0.2040259 * y + 1.0572252 * z;
+
+  let clipped = false;
+  const clip = v => {
+    if (v < 0) { clipped = true; return 0; }
+    if (v > 1) { clipped = true; return 1; }
+    return v;
+  };
+
+  r = clip(r); g = clip(g); b = clip(b);
+
+  return {
+    r: Math.round(l2s(r) * 255),
+    g: Math.round(l2s(g) * 255),
+    b: Math.round(l2s(b) * 255),
+    clipped
+  };
+}
+
+function rgbToHls(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+
+  let h = 0, s = 0;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+
+    if (max === r)      h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else                h = (r - g) / d + 4;
+
+    h *= 60;
+  }
+
+  return { H: h, L: l * 100, S: s * 100 };
+}
+
+function hlsToRgb(H, L, S) {
+  H = ((H % 360) + 360) % 360;
+  L /= 100;
+  S /= 100;
+
+  const c = (1 - Math.abs(2 * L - 1)) * S;
+  const x = c * (1 - Math.abs((H / 60) % 2 - 1));
+  const m = L - c / 2;
+
+  let r = 0, g = 0, b = 0;
+
+  if (H < 60)       { r = c; g = x; }
+  else if (H < 120) { r = x; g = c; }
+  else if (H < 180) { g = c; b = x; }
+  else if (H < 240) { g = x; b = c; }
+  else if (H < 300) { r = x; b = c; }
+  else              { r = c; b = x; }
+
+  return {
+    r: Math.round((r + m) * 255),
+    g: Math.round((g + m) * 255),
+    b: Math.round((b + m) * 255)
+  };
+}
+
+const $ = id => document.getElementById(id);
+
+const E = {
+  swatch: $('swatch'), hex: $('hex'), picker: $('picker'), warn: $('warn'),
+  rR: $('rR'), rG: $('rG'), rB: $('rB'), nR: $('nR'), nG: $('nG'), nB: $('nB'),
+  rX: $('rX'), rY: $('rY'), rZ: $('rZ'), nX: $('nX'), nY: $('nY'), nZ: $('nZ'),
+  rH: $('rH'), rL: $('rL'), rS: $('rS'), nH: $('nH'), nL: $('nL'), nS: $('nS')
+};
+
+let state = { r: 79, g: 157, b: 255 };
+let syncing = false;
+let lastH = 210;
+let lastS = 69;
+
+const toHex = (r, g, b) =>
+  '#' + [r, g, b]
+    .map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+
+function render(source) {
+  const { r, g, b } = state;
+
+  if (source !== 'rgb') {
+    E.rR.value = r; E.nR.value = r;
+    E.rG.value = g; E.nG.value = g;
+    E.rB.value = b; E.nB.value = b;
+  }
+
+  const xyz = rgbToXyz(r, g, b);
+  if (source !== 'xyz') {
+    E.rX.value = xyz.X.toFixed(2); E.nX.value = xyz.X.toFixed(2);
+    E.rY.value = xyz.Y.toFixed(2); E.nY.value = xyz.Y.toFixed(2);
+    E.rZ.value = xyz.Z.toFixed(2); E.nZ.value = xyz.Z.toFixed(2);
+  }
+
+  const hls = rgbToHls(r, g, b);
+  if (source !== 'hls') {
+    const H = (hls.S > 0.5) ? hls.H : lastH;
+    const S = (hls.L > 0 && hls.L < 100) ? hls.S : 0;
+
+    E.rH.value = Math.round(H); E.nH.value = Math.round(H);
+    E.rL.value = Math.round(hls.L); E.nL.value = Math.round(hls.L);
+    E.rS.value = Math.round(S); E.nS.value = Math.round(S);
+  }
+
+  const hex = toHex(r, g, b);
+  E.swatch.style.background = hex;
+  if (document.activeElement !== E.hex) E.hex.value = hex;
+  E.picker.value = hex;
+
+  if (source === 'xyz') {
+    const t = xyzToRgb(
+      parseFloat(E.nX.value) || 0,
+      parseFloat(E.nY.value) || 0,
+      parseFloat(E.nZ.value) || 0
+    );
+
+    if (t.clipped) {
+      E.warn.innerHTML =
+        '<b>Внимание:</b> этот цвет нельзя точно показать на экране. ' +
+        'Значения RGB обрезаны до допустимых.';
+      E.warn.classList.add('show');
+    } else {
+      E.warn.classList.remove('show');
+    }
+  } else {
+    E.warn.classList.remove('show');
+  }
+}
+
+function bindPair(rangeEl, numEl, handler) {
+  rangeEl.addEventListener('input', () => {
+    numEl.value = rangeEl.value;
+    handler();
+  });
+
+  numEl.addEventListener('input', () => {
+    const v = clamp(
+      parseFloat(numEl.value) || 0,
+      parseFloat(rangeEl.min) || 0,
+      parseFloat(rangeEl.max) || 100
+    );
+    rangeEl.value = v;
+    handler();
+  });
+}
+
+function onRgb() {
+  if (syncing) return;
+  state.r = clamp(parseInt(E.nR.value) || 0, 0, 255);
+  state.g = clamp(parseInt(E.nG.value) || 0, 0, 255);
+  state.b = clamp(parseInt(E.nB.value) || 0, 0, 255);
+  syncing = true;
+  render('rgb');
+  syncing = false;
+}
+bindPair(E.rR, E.nR, onRgb);
+bindPair(E.rG, E.nG, onRgb);
+bindPair(E.rB, E.nB, onRgb);
+
+function onXyz() {
+  if (syncing) return;
+
+  const X = parseFloat(E.nX.value) || 0;
+  const Y = parseFloat(E.nY.value) || 0;
+  const Z = parseFloat(E.nZ.value) || 0;
+
+  const rgb = xyzToRgb(X, Y, Z);
+  state.r = rgb.r;
+  state.g = rgb.g;
+  state.b = rgb.b;
+
+  syncing = true;
+  render('xyz');
+  syncing = false;
+}
+bindPair(E.rX, E.nX, onXyz);
+bindPair(E.rY, E.nY, onXyz);
+bindPair(E.rZ, E.nZ, onXyz);
+
+function onHls() {
+  if (syncing) return;
+
+  const H = parseFloat(E.nH.value) || 0;
+  const L = clamp(parseFloat(E.nL.value) || 0, 0, 100);
+  const S = clamp(parseFloat(E.nS.value) || 0, 0, 100);
+
+  lastH = H;
+  lastS = S;
+
+  const rgb = hlsToRgb(H, L, S);
+  state.r = rgb.r;
+  state.g = rgb.g;
+  state.b = rgb.b;
+
+  syncing = true;
+  render('hls');
+  syncing = false;
+
+  E.rH.value = Math.round(H); E.nH.value = Math.round(H);
+  E.rS.value = Math.round(S); E.nS.value = Math.round(S);
+  E.rL.value = Math.round(L); E.nL.value = Math.round(L);
+}
+bindPair(E.rH, E.nH, onHls);
+bindPair(E.rL, E.nL, onHls);
+bindPair(E.rS, E.nS, onHls);
+
+function applyHex() {
+  let v = E.hex.value.trim().replace(/^#/, '');
+
+  if (v.length === 3) {
+    v = v.split('').map(c => c + c).join('');
+  }
+
+  if (!/^[0-9a-fA-F]{6}$/.test(v)) {
+    E.hex.value = toHex(state.r, state.g, state.b);
+    return;
+  }
+
+  state.r = parseInt(v.slice(0, 2), 16);
+  state.g = parseInt(v.slice(2, 4), 16);
+  state.b = parseInt(v.slice(4, 6), 16);
+
+  render('hex');
+}
+
+E.hex.addEventListener('change', applyHex);
+E.hex.addEventListener('keydown', e => {
+  if (e.key === 'Enter') applyHex();
+});
+
+E.picker.addEventListener('input', e => {
+  const v = e.target.value.replace('#', '');
+  state.r = parseInt(v.slice(0, 2), 16);
+  state.g = parseInt(v.slice(2, 4), 16);
+  state.b = parseInt(v.slice(4, 6), 16);
+  render('picker');
+});
+
+$('random').addEventListener('click', () => {
+  state.r = Math.floor(Math.random() * 256);
+  state.g = Math.floor(Math.random() * 256);
+  state.b = Math.floor(Math.random() * 256);
+  render('random');
+});
+
+$('reset').addEventListener('click', () => {
+  state = { r: 79, g: 157, b: 255 };
+  render('reset');
+});
+
+render('init');
+</script>
+</body>
+</html>
